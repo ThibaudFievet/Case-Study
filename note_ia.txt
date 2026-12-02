@@ -1,0 +1,35 @@
+NOTE SUR L'UTILISATION DE L'IA
+
+1. Outils d'IA utilisés
+- Antigravity IDE : utilisé pour la complétion de code et la génération de code via modèles Gemini.
+
+2. Cadrage et consignes
+- Dossier .agents (.agents/rules/project_rules.md) : contient les consignes de code utilisées par l'IA pour ce projet. Je ne le pousse pas sur GitHub d'habitude, mais je l'inclus ici dans un intérêt pédagogique pour montrer mon utilisation de l'IA.
+- Fichier project_guidelines.md : sert autant pour l'IA que pour moi comme une sorte de checklist. D'habitude, sur un projet un peu plus long, je prends pas mal de temps au début pour bien délimiter les tâches et les étapes jusqu'à l'objectif via une checklist. Ici, je me suis directement basé sur les consignes du sujet et j'ai avancé du début à la fin.
+
+3. Parties générées avec l'IA et vérification du code et des résultats produits.
+- Les scripts les plus longs (processor.py, excel_io.py, generate_inputs.py et main.py) ont été générés avec l'IA en fonction de la façon dont je voulais les construire (se référer à "4. Exemples de prompts utilisés").
+- Cette génération m'a donné une base. Pour main.py, generate_inputs.py et excel_io.py, j'ai ensuite relu et modifié le code là où c'était nécessaire pour me l'approprier et simplifier des manières de coder trop compliquées à comprendre (pour moi ou pour quelqu'un qui reprendrait le projet).
+- Pour processor.py : par manque de temps (expliqué dans le README.md), je n'ai pas pu tout relire. J'ai donc codé test_processor.py pour vérifier que les anomalies étaient bien traitées et que processor.py faisait bien le travail attendu.
+
+4. Exemples de prompts utilisés
+- generate_inputs.py :
+"En t'appuyant sur la section 1 de project_guidelines.md, crée generate_inputs.py pour générer positions.xlsx, previous_prices.xlsx et cashflows.xlsx dans data/inputs/. Construis d'abord une base propre et reproductible (seed fixe, plusieurs portefeuilles, devises EUR/USD/GBP, actifs CLO Debt / CLO Equity / ABS et cashflows passés, à <= 30J et > 30J). Dans une étape séparée, injecte 6 anomalies volontaires claires (doublon de position, prix de marché manquant, nominal négatif, nouveau titre sans historique, forte variation de prix > 5%/15%, cashflow passé resté en Forecast)."
+
+- processor.py :
+"À partir de la section 2 de project_guidelines.md, écris processor.py comme moteur indépendant réutilisable par Streamlit et l'export Excel. Il doit charger les 3 Excel (chemins ou fichiers uploadés), valider les colonnes obligatoires, nettoyer les types et contrôler les positions, variations de prix et cashflows. Centralise les seuils (5% Debt/ABS, 15% Equity), l'horizon (30J), les options et les sévérités (Critical, Warning, Information) dans un dictionnaire de règles paramétrable. En multi-devises, garde un total brut avec détail par devise sans inventer de taux de change, et renvoie un dictionnaire structuré (summary, exceptions, price_movements, upcoming_cashflows, data_quality)."
+
+- excel_io.py :
+"En te basant sur la section 4 de project_guidelines.md et le dictionnaire renvoyé par processor.py, crée excel_io.py pour générer le reporting Excel en mémoire (sans fichier temporaire) pour le téléchargement Streamlit. Produis les 5 onglets demandés : Executive Summary (avec le détail par devise), Exceptions, Price Movements, Cashflows 30D et Data Quality. Rends le fichier directement exploitable sous Excel avec openpyxl : volets figés, filtres auto, largeurs de colonnes ajustées, formats numériques/pourcentages propres et coloration selon la sévérité ou le statut."
+
+- main.py :
+"En suivant la section 3 de project_guidelines.md, écris l'application Streamlit main.py en connectant processor.py et excel_io.py. Dans la barre latérale, permets de charger les 3 Excel (avec une option par défaut sur data/inputs/), de modifier les seuils/règles et de lancer les contrôles. Stocke le résultat en mémoire pour ne pas le perdre au clic sur les filtres ou le téléchargement, puis affiche l'Executive Summary, les 4 onglets (Anomalies avec filtres, Mouvements de prix, Cashflows à venir, Data Quality) et le bouton de téléchargement Excel."
+
+5. Exemples de code ou de réponses de l'IA corrigés ou challengés
+- Exemple 1 (excel_io.py) :
+  * Problème initial : dans excel_io.py, l'IA avait ajouté un mode d'exécution locale sur disque inutile puisque le téléchargement passe par Streamlit
+  * Prompt envoyé : "Supprime l'exécution locale dans excel_io.py puisque le téléchargement passe toujours par Streamlit."
+
+- Exemple 2 (generate_inputs.py) :
+  * Problème initial : l'IA avait proposé des noms inspirés de deals réels, un portefeuille OPP, 4 sources de prix, un générateur rng passé en paramètre de chaque fonction et une boucle dans build_base_positions.
+  * Prompt envoyé : "Remplace les noms de deals réels et le portefeuille OPP par des noms génériques avec millésime pour que je puisse facilement les identifier, et ne garde que deux sources de prix adaptées aux CLO/ABS. Simplifie aussi le code en initialisant np.random.seed(42) directement au début de la fonction main et en remplissant les colonnes du tableau directement sans boucle."
